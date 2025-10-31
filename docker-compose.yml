@@ -1,0 +1,39 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: edmsmc_postgres_local
+    environment:
+      POSTGRES_DB: edmsmc
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: localdev123
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    command: >
+      postgres -c shared_buffers=512MB
+               -c work_mem=8MB
+               -c max_connections=20
+    networks:
+      - edmsmc_local
+
+  python-ml:
+    image: python:3.9-slim
+    container_name: python-ml
+    working_dir: /app
+    volumes:
+      - ./app:/app
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://postgres:localdev123@postgres:5432/edmsmc
+    depends_on:
+      - postgres
+    command: >
+      sh -c "pip install fastapi uvicorn sqlalchemy psycopg2 && uvicorn app:app --host 0.0.0.0 --port 8000 --reload"
+    networks:
+      - edmsmc_local
+
+networks:
+  edmsmc_local:
+    driver: bridge
